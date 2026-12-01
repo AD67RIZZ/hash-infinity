@@ -97,4 +97,20 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
+          # Keep published versions immutable; a rerun of the same release may be skipped.
+          if gh release view v2.1.1-preview --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            published_sha="$(gh api "repos/$GITHUB_REPOSITORY/commits/v2.1.1-preview" --jq .sha)"
+            if [ "$published_sha" != "$GITHUB_SHA" ]; then
+              echo "::error::Version v2.1.1-preview already belongs to another commit. Bump the release version before publishing."
+              exit 1
+            fi
+            for asset in hash-infinity-v2.1.1.apk hash-infinity-v2.1.1-keyfix-source.zip; do
+              if ! gh release view v2.1.1-preview --repo "$GITHUB_REPOSITORY" --json assets --jq '.assets[].name' | grep -Fxq "$asset"; then
+                echo "::error::Existing release is missing $asset; inspect the release before retrying."
+                exit 1
+              fi
+            done
+            echo "Release already published for this commit; leaving existing assets intact."
+            exit 0
+          fi
           gh release create v2.1.1-preview hash-infinity-v2.1.1.apk hash-infinity-v2.1.1-keyfix-source.zip --target "$GITHUB_SHA" --prerelease --title "Hash Infinity v2.1.1 preview" --notes "Gemini API key format fix. Android preview uses a debug signature. Back up workspace data before replacing a differently signed preview. Web app: https://ad67rizz.github.io/hash-infinity/"
