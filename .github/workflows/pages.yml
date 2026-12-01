@@ -2,7 +2,7 @@ name: Publish Infinity v2.1.1
 on:
   push:
     branches: [main]
-    paths: [hash-infinity-v2.1.1-keyfix-source.zip, .github/workflows/pages.yml]
+    paths: [hash-infinity-v2.1.1-keyfix-source.zip, .github/workflows/pages.yml, scripts/publish-preview.sh, scripts/test-publish.sh]
   workflow_dispatch:
 permissions:
   contents: read
@@ -19,6 +19,8 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - name: Test release guard
+        run: bash scripts/test-publish.sh
       - run: unzip -q hash-infinity-v2.1.1-keyfix-source.zip -d hash-infinity
       - name: Verify app and configure public settings
         working-directory: hash-infinity
@@ -97,4 +99,4 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release create v2.1.1-preview hash-infinity-v2.1.1.apk hash-infinity-v2.1.1-keyfix-source.zip --target "$GITHUB_SHA" --prerelease --title "Hash Infinity v2.1.1 preview" --notes "Gemini API key format fix. Android preview uses a debug signature. Back up workspace data before replacing a differently signed preview. Web app: https://ad67rizz.github.io/hash-infinity/"
+          bash scripts/publish-preview.sh
